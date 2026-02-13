@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Phonics 吃角子老虎機 V14.0 (智慧循環版)</title>
+    <title>Phonics 吃角子老虎機 V15.0 (UI修正版)</title>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 載入 Lucide Icons -->
@@ -25,40 +25,52 @@
             padding-top: 1rem; 
         }
         .reel-container {
-            height: 200px;
+            /* 加高高度，讓字體有呼吸空間 */
+            height: 240px; 
             overflow: hidden;
-            border-radius: 8px;
-            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.4), 0 0 10px rgba(0, 0, 0, 0.5);
+            border-radius: 12px; /* 圓角稍微加大 */
+            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.3), 0 0 10px rgba(0, 0, 0, 0.5);
             position: relative;
             background: #000;
-            border: 3px solid #6b7280;
+            border: 4px solid #6b7280; /* 邊框加粗一點點 */
             transition: border-color 0.3s ease;
         }
         /* 鎖定時的滾輪樣式 */
         .reel-container.locked {
             border-color: #ef4444; /* 紅色邊框 */
-            box-shadow: inset 0 0 15px rgba(239, 68, 68, 0.3), 0 0 10px rgba(0, 0, 0, 0.5);
+            box-shadow: inset 0 0 20px rgba(239, 68, 68, 0.4), 0 0 10px rgba(0, 0, 0, 0.5);
         }
 
+        /* --- 字體大小平衡策略 --- */
         .reel-item {
-            height: 200px;
-            font-size: 6rem;
+            height: 240px; /* 配合容器高度 */
+            font-size: 8rem; /* 單字母：稍微縮小一點點，避免頂到邊框，視覺更舒適 */
             font-weight: 900;
             color: #38bdf8;
-            text-shadow: 0 0 15px rgba(56, 189, 248, 0.8);
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.9);
             background-color: #000;
             width: 100%;
             display: flex;
             justify-content: center;
             align-items: center;
+            line-height: 1; /* 確保垂直置中 */
+            padding-bottom: 10px; /* 微調基準線 */
         }
-        .fixed-reel-item { color: #fcd34d; text-shadow: 0 0 15px #fcd34d; }
-        .blend-reel-item { font-size: 4.5rem; }
-        .long-blend-reel-item { font-size: 3.5rem; }
+        .fixed-reel-item { color: #fcd34d; text-shadow: 0 0 20px #fcd34d; }
+        
+        /* 雙字母 (如 sh, ch) */
+        .blend-reel-item { 
+            font-size: 7rem; /* 幾乎跟單字母一樣大，因為寬度夠 */
+        } 
+        
+        /* 三字母 (如 thr, igh) */
+        .long-blend-reel-item { 
+            font-size: 5.5rem; /* 稍微小一點，但因為容器寬度增加，不用縮太小 */
+        } 
         
         .empty-reel-item {
             color: #374151;
-            font-size: 3rem;
+            font-size: 5rem;
         }
 
         #spinAllBtn {
@@ -68,7 +80,8 @@
             transition: all 0.1s ease;
         }
         .slot-lever {
-             width: 80px; height: 200px; border-radius: 40px;
+             width: 80px; height: 240px; /* 配合滾輪高度 */
+             border-radius: 40px;
              display: flex; flex-direction: column; justify-content: center; align-items: center;
              border: 7px solid #7f1d1d; border-bottom: 0px; 
         }
@@ -100,7 +113,6 @@
             transition: all 0.3s ease;
         }
         
-        /* 循環提示動畫 */
         @keyframes flash-green {
             0% { background-color: #14532d; color: #86efac; transform: scale(1); }
             50% { background-color: #22c55e; color: #ffffff; transform: scale(1.1); }
@@ -108,6 +120,14 @@
         }
         .cycle-reset-anim {
             animation: flash-green 0.5s ease-in-out;
+        }
+
+        .settings-header {
+            border-bottom: 1px solid #4b5563;
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 700;
         }
     </style>
 </head>
@@ -117,10 +137,10 @@
 
         <div class="lg:flex lg:space-x-8 mb-6">
             
-            <!-- 左側機台區 -->
+            <!-- 左側：滾輪區 + 單字顯示 -->
             <div class="lg:w-2/3 mb-8 lg:mb-0 flex flex-col justify-start">
                 <h2 class="text-2xl font-bold text-gray-300 mb-4 text-center">
-                    Phonics Slot V14.0 (智慧循環版)
+                    Phonics Slot V15.0
                 </h2>
                 
                 <!-- 滾輪區 -->
@@ -128,36 +148,37 @@
                     <div class="flex items-start space-x-2 sm:space-x-4">
                         <!-- R1 -->
                         <div class="flex flex-col items-center gap-2">
-                            <div id="reel1-container" class="reel-container w-20 sm:w-28">
+                            <!-- 寬度調整：手機 w-32 (128px), 電腦 sm:w-48 (192px) -->
+                            <div id="reel1-container" class="reel-container w-32 sm:w-48">
                                 <div id="reel1" class="reel"></div>
                             </div>
-                            <div class="flex gap-1">
-                                <button onclick="spinReel(1)" class="control-btn px-2 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500">轉</button>
-                                <button onclick="toggleLock(1)" id="lock1" class="control-btn lock-btn p-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R1">
+                            <div class="flex gap-1 w-full justify-center">
+                                <button onclick="spinReel(1)" class="control-btn flex-1 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500 font-bold">轉</button>
+                                <button onclick="toggleLock(1)" id="lock1" class="control-btn lock-btn px-3 py-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R1">
                                     <i data-lucide="unlock" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
                         <!-- R2 -->
                         <div class="flex flex-col items-center gap-2">
-                            <div id="reel2-container" class="reel-container w-20 sm:w-28">
+                            <div id="reel2-container" class="reel-container w-32 sm:w-48">
                                 <div id="reel2" class="reel"></div>
                             </div>
-                            <div class="flex gap-1">
-                                <button onclick="spinReel(2)" class="control-btn px-2 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500">轉</button>
-                                <button onclick="toggleLock(2)" id="lock2" class="control-btn lock-btn p-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R2">
+                            <div class="flex gap-1 w-full justify-center">
+                                <button onclick="spinReel(2)" class="control-btn flex-1 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500 font-bold">轉</button>
+                                <button onclick="toggleLock(2)" id="lock2" class="control-btn lock-btn px-3 py-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R2">
                                     <i data-lucide="unlock" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
                         <!-- R3 -->
                         <div class="flex flex-col items-center gap-2" id="reel3-col">
-                            <div id="reel3-container" class="reel-container w-20 sm:w-28">
+                            <div id="reel3-container" class="reel-container w-32 sm:w-48">
                                 <div id="reel3" class="reel"></div>
                             </div>
-                            <div class="flex gap-1">
-                                <button onclick="spinReel(3)" class="control-btn px-2 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500">轉</button>
-                                <button onclick="toggleLock(3)" id="lock3" class="control-btn lock-btn p-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R3">
+                            <div class="flex gap-1 w-full justify-center">
+                                <button onclick="spinReel(3)" class="control-btn flex-1 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500 font-bold">轉</button>
+                                <button onclick="toggleLock(3)" id="lock3" class="control-btn lock-btn px-3 py-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R3">
                                     <i data-lucide="unlock" class="w-4 h-4"></i>
                                 </button>
                             </div>
@@ -195,7 +216,7 @@
                 </div>
             </div>
 
-            <!-- 右側設定區 -->
+            <!-- 右側：測驗 + 模式選擇 -->
             <div class="lg:w-1/3 flex flex-col space-y-6 h-full">
                 <!-- 測驗 -->
                 <div class="text-center p-6 bg-gray-900 rounded-lg border-2 border-gray-700">
@@ -207,54 +228,81 @@
                     </div>
                 </div>
 
-                <!-- 設定面板 -->
-                <div class="p-4 bg-gray-700 rounded-xl border border-gray-600 max-h-[600px] overflow-y-auto custom-scrollbar">
-                    <h2 class="text-xl font-bold text-yellow-400 mb-3 sticky top-0 bg-gray-700 pb-2 z-10">規則與母音</h2>
-                    
-                    <div class="grid grid-cols-2 gap-2 mb-4 text-white text-sm">
-                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVC" checked class="mr-2">CVC (基礎)</label>
-                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVCe" class="mr-2 text-red-400">CVCe (Magic E)</label>
-                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVV" class="mr-2 text-pink-400">CVV (組合/雙)</label>
-                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CCVC" class="mr-2 text-purple-400">CCVC (混/Digraphs)</label>
-                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVCC" class="mr-2 text-green-400">CVCC (字尾混)</label>
-                    </div>
-
-                    <div class="grid grid-cols-5 gap-2 text-sm text-gray-300">
-                        <p class="col-span-5 font-semibold text-white mt-1 border-b border-gray-600">Short Vowels</p>
-                        <label><input type="checkbox" data-vowel="a" data-type="short" checked class="vowel-check mr-1">a</label>
-                        <label><input type="checkbox" data-vowel="e" data-type="short" checked class="vowel-check mr-1">e</label>
-                        <label><input type="checkbox" data-vowel="i" data-type="short" checked class="vowel-check mr-1">i</label>
-                        <label><input type="checkbox" data-vowel="o" data-type="short" checked class="vowel-check mr-1">o</label>
-                        <label><input type="checkbox" data-vowel="u" data-type="short" checked class="vowel-check mr-1">u</label>
-                        
-                        <p class="col-span-5 font-semibold text-pink-400 mt-2 border-b border-gray-600">Vowel Teams</p>
-                        <label><input type="checkbox" data-vowel="ai" data-type="team" checked class="vowel-check mr-1 text-pink-400">ai</label>
-                        <label><input type="checkbox" data-vowel="ee" data-type="team" checked class="vowel-check mr-1 text-pink-400">ee</label>
-                        <label><input type="checkbox" data-vowel="oa" data-type="team" checked class="vowel-check mr-1 text-pink-400">oa</label>
-                        <label><input type="checkbox" data-vowel="ie" data-type="team" checked class="vowel-check mr-1 text-pink-400">ie</label>
-                        <label><input type="checkbox" data-vowel="ue" data-type="team" checked class="vowel-check mr-1 text-pink-400">ue</label>
-                        <label><input type="checkbox" data-vowel="igh" data-type="team" checked class="vowel-check mr-1 text-pink-400">igh</label>
-                        
-                        <label><input type="checkbox" data-vowel="ea" data-type="diph" checked class="vowel-check mr-1 text-pink-400">ea</label>
-                        <label><input type="checkbox" data-vowel="ay" data-type="diph_var" checked class="vowel-check mr-1 text-pink-400">ay</label>
-
-                        <p class="col-span-5 font-semibold text-teal-400 mt-2 border-b border-gray-600">Bossy R</p>
-                        <label><input type="checkbox" data-vowel="ar" data-type="bossy" class="vowel-check mr-1 text-teal-400">ar</label>
-                        <label><input type="checkbox" data-vowel="er" data-type="bossy" class="vowel-check mr-1 text-teal-400">er</label>
-                        <label><input type="checkbox" data-vowel="ir" data-type="bossy" class="vowel-check mr-1 text-teal-400">ir</label>
-                        <label><input type="checkbox" data-vowel="or" data-type="bossy" class="vowel-check mr-1 text-teal-400">or</label>
-                        <label><input type="checkbox" data-vowel="ur" data-type="bossy" class="vowel-check mr-1 text-teal-400">ur</label>
-
-                        <p class="col-span-5 font-semibold text-indigo-400 mt-2 border-b border-gray-600">Diphthongs</p>
-                        <label><input type="checkbox" data-vowel="ou" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">ou</label>
-                        <label><input type="checkbox" data-vowel="ow" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">ow</label>
-                        <label><input type="checkbox" data-vowel="oi" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">oi</label>
-                        <label><input type="checkbox" data-vowel="oy" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">oy</label>
-                        <label><input type="checkbox" data-vowel="au" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">au</label>
-                        <label><input type="checkbox" data-vowel="aw" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">aw</label>
-                        <label><input type="checkbox" data-vowel="oo" data-type="diph_var" checked class="vowel-check mr-1 text-indigo-400">oo</label>
+                <!-- 模式選擇 -->
+                <div class="p-4 bg-gray-800 rounded-lg border border-gray-600">
+                    <h2 class="text-lg font-bold text-yellow-400 mb-3 border-b border-gray-600 pb-2">規則模式</h2>
+                    <div class="grid grid-cols-2 gap-2 text-white text-sm">
+                        <label class="flex items-center p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 border border-gray-600"><input type="radio" name="phonicsMode" value="CVC" checked class="mr-2">CVC (基礎)</label>
+                        <label class="flex items-center p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 border border-gray-600"><input type="radio" name="phonicsMode" value="CVCe" class="mr-2 text-red-400">CVCe (Magic E)</label>
+                        <label class="flex items-center p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 border border-gray-600"><input type="radio" name="phonicsMode" value="CVV" class="mr-2 text-pink-400">CVV (組合/雙)</label>
+                        <label class="flex items-center p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 border border-gray-600"><input type="radio" name="phonicsMode" value="CCVC" class="mr-2 text-purple-400">CCVC (混/Digraphs)</label>
+                        <label class="flex items-center p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 border border-gray-600"><input type="radio" name="phonicsMode" value="CVCC" class="mr-2 text-green-400">CVCC (字尾混)</label>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- 下半部：母音與規則設定 (4欄位平鋪) -->
+        <div class="mt-6 bg-gray-800 rounded-xl border-2 border-gray-600 p-6">
+            <h2 class="text-xl font-bold text-gray-200 mb-4 flex items-center">
+                <i data-lucide="settings-2" class="w-6 h-6 mr-2"></i> 母音與音組設定
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                
+                <!-- 1. Short Vowels -->
+                <div class="bg-gray-900/50 p-4 rounded-lg border border-gray-700">
+                    <h3 class="settings-header text-white">1. Short Vowels</h3>
+                    <div class="grid grid-cols-3 gap-y-3 text-gray-300">
+                        <label class="flex items-center"><input type="checkbox" data-vowel="a" data-type="short" checked class="vowel-check mr-2 scale-125">a</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="e" data-type="short" checked class="vowel-check mr-2 scale-125">e</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="i" data-type="short" checked class="vowel-check mr-2 scale-125">i</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="o" data-type="short" checked class="vowel-check mr-2 scale-125">o</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="u" data-type="short" checked class="vowel-check mr-2 scale-125">u</label>
+                    </div>
+                </div>
+
+                <!-- 2. Vowel Teams -->
+                <div class="bg-gray-900/50 p-4 rounded-lg border border-gray-700">
+                    <h3 class="settings-header text-pink-400">2. Vowel Teams</h3>
+                    <div class="grid grid-cols-3 gap-y-3 text-gray-300">
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ai" data-type="team" checked class="vowel-check mr-2 scale-125">ai</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ee" data-type="team" checked class="vowel-check mr-2 scale-125">ee</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="oa" data-type="team" checked class="vowel-check mr-2 scale-125">oa</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ie" data-type="team" checked class="vowel-check mr-2 scale-125">ie</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ue" data-type="team" checked class="vowel-check mr-2 scale-125">ue</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="igh" data-type="team" checked class="vowel-check mr-2 scale-125">igh</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ea" data-type="diph" checked class="vowel-check mr-2 scale-125">ea</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ay" data-type="diph_var" checked class="vowel-check mr-2 scale-125">ay</label>
+                    </div>
+                </div>
+
+                <!-- 3. Bossy R -->
+                <div class="bg-gray-900/50 p-4 rounded-lg border border-gray-700">
+                    <h3 class="settings-header text-teal-400">3. Bossy R</h3>
+                    <div class="grid grid-cols-3 gap-y-3 text-gray-300">
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ar" data-type="bossy" class="vowel-check mr-2 scale-125">ar</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="er" data-type="bossy" class="vowel-check mr-2 scale-125">er</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ir" data-type="bossy" class="vowel-check mr-2 scale-125">ir</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="or" data-type="bossy" class="vowel-check mr-2 scale-125">or</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ur" data-type="bossy" class="vowel-check mr-2 scale-125">ur</label>
+                    </div>
+                </div>
+
+                <!-- 4. Diphthongs -->
+                <div class="bg-gray-900/50 p-4 rounded-lg border border-gray-700">
+                    <h3 class="settings-header text-indigo-400">4. Diphthongs</h3>
+                    <div class="grid grid-cols-3 gap-y-3 text-gray-300">
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ou" data-type="diph_var" class="vowel-check mr-2 scale-125">ou</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="ow" data-type="diph_var" class="vowel-check mr-2 scale-125">ow</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="oi" data-type="diph_var" class="vowel-check mr-2 scale-125">oi</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="oy" data-type="diph_var" class="vowel-check mr-2 scale-125">oy</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="au" data-type="diph_var" class="vowel-check mr-2 scale-125">au</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="aw" data-type="diph_var" class="vowel-check mr-2 scale-125">aw</label>
+                        <label class="flex items-center"><input type="checkbox" data-vowel="oo" data-type="diph_var" checked class="vowel-check mr-2 scale-125">oo</label>
+                    </div>
+                </div>
+
             </div>
         </div>
         
@@ -576,14 +624,18 @@
             reel.innerHTML = '';
             tempPool.forEach(t => reel.appendChild(createItem(t)));
 
-            const finalY = -(tempPool.length - 2) * 200;
+            const finalY = -(tempPool.length - 2) * 200; // Updated for height 240? No wait, logic uses item height. Need to update constant.
+            // Ah, need to update the logic here.
+            // If item height is 240, this should be 240.
+            const itemHeight = 240;
+            const finalYUpdated = -(tempPool.length - 2) * itemHeight;
             
             return new Promise(resolve => {
                 reel.style.transition = 'none';
                 reel.style.transform = 'translateY(0)';
                 requestAnimationFrame(() => {
                     reel.style.transition = 'transform 2s cubic-bezier(0.1, 0.9, 0.4, 1)';
-                    reel.style.transform = `translateY(${finalY}px)`;
+                    reel.style.transform = `translateY(${finalYUpdated}px)`;
                 });
                 setTimeout(() => {
                     currentReelValues[index-1] = finalVal;
