@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phonics 吃角子老虎機 V14.0 (智慧循環版)</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* ==================================== */
+        /* 核心機台美學 CSS */
+        /* ==================================== */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0d0d0d;
+        }
+        .machine-cabinet {
+            background: #1f2937;
+            border: 10px solid #4b5563;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.25);
+            border-radius: 20px;
+            overflow: hidden;
+            padding-top: 1rem; 
+        }
+        .reel-container {
+            height: 200px;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.4), 0 0 10px rgba(0, 0, 0, 0.5);
+            position: relative;
+            background: #000;
+            border: 3px solid #6b7280;
+            transition: border-color 0.3s ease;
+        }
+        /* 鎖定時的滾輪樣式 */
+        .reel-container.locked {
+            border-color: #ef4444; /* 紅色邊框 */
+            box-shadow: inset 0 0 15px rgba(239, 68, 68, 0.3), 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .reel-item {
+            height: 200px;
+            font-size: 6rem;
+            font-weight: 900;
+            color: #38bdf8;
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.8);
+            background-color: #000;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .fixed-reel-item { color: #fcd34d; text-shadow: 0 0 15px #fcd34d; }
+        .blend-reel-item { font-size: 4.5rem; }
+        .long-blend-reel-item { font-size: 3.5rem; }
+        
+        .empty-reel-item {
+            color: #374151;
+            font-size: 3rem;
+        }
+
+        #spinAllBtn {
+            background: linear-gradient(to bottom, #ef4444, #b91c1c);
+            border-bottom: 7px solid #7f1d1d;
+            box-shadow: 0 12px #7f1d1d, 0 0 30px rgba(239, 68, 68, 0.7);
+            transition: all 0.1s ease;
+        }
+        .slot-lever {
+             width: 80px; height: 200px; border-radius: 40px;
+             display: flex; flex-direction: column; justify-content: center; align-items: center;
+             border: 7px solid #7f1d1d; border-bottom: 0px; 
+        }
+        .slot-lever:active:not(:disabled) {
+            transform: translateY(7px); border-bottom: 0px;
+        }
+        
+        .control-btn {
+            transition: all 0.2s;
+        }
+        .control-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+        .lock-btn {
+            color: #9ca3af;
+        }
+        .lock-btn.active {
+            color: #ef4444; /* 紅色鎖頭 */
+            background-color: #374151;
+        }
+
+        #currentWordDisplay {
+            color: #ffe066;
+            text-shadow: 0 0 15px rgba(255, 224, 102, 0.9);
+            background: #0d0d0d; border-radius: 6px;
+            padding: 0.5rem 1rem; min-width: 180px; text-align: center;
+        }
+        #status-badge {
+            transition: all 0.3s ease;
+        }
+        
+        /* 循環提示動畫 */
+        @keyframes flash-green {
+            0% { background-color: #14532d; color: #86efac; transform: scale(1); }
+            50% { background-color: #22c55e; color: #ffffff; transform: scale(1.1); }
+            100% { background-color: #14532d; color: #86efac; transform: scale(1); }
+        }
+        .cycle-reset-anim {
+            animation: flash-green 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen">
+
+    <div class="max-w-7xl mx-auto machine-cabinet p-6 sm:p-10">
+
+        <div class="lg:flex lg:space-x-8 mb-6">
+            
+            <!-- 左側機台區 -->
+            <div class="lg:w-2/3 mb-8 lg:mb-0 flex flex-col justify-start">
+                <h2 class="text-2xl font-bold text-gray-300 mb-4 text-center">
+                    Phonics Slot V14.0 (智慧循環版)
+                </h2>
+                
+                <!-- 滾輪區 -->
+                <div class="flex items-start justify-center p-4 bg-gray-800 rounded-lg border-2 border-gray-600 w-full space-x-2 sm:space-x-4">
+                    <div class="flex items-start space-x-2 sm:space-x-4">
+                        <!-- R1 -->
+                        <div class="flex flex-col items-center gap-2">
+                            <div id="reel1-container" class="reel-container w-20 sm:w-28">
+                                <div id="reel1" class="reel"></div>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="spinReel(1)" class="control-btn px-2 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500">轉</button>
+                                <button onclick="toggleLock(1)" id="lock1" class="control-btn lock-btn p-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R1">
+                                    <i data-lucide="unlock" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- R2 -->
+                        <div class="flex flex-col items-center gap-2">
+                            <div id="reel2-container" class="reel-container w-20 sm:w-28">
+                                <div id="reel2" class="reel"></div>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="spinReel(2)" class="control-btn px-2 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500">轉</button>
+                                <button onclick="toggleLock(2)" id="lock2" class="control-btn lock-btn p-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R2">
+                                    <i data-lucide="unlock" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- R3 -->
+                        <div class="flex flex-col items-center gap-2" id="reel3-col">
+                            <div id="reel3-container" class="reel-container w-20 sm:w-28">
+                                <div id="reel3" class="reel"></div>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="spinReel(3)" class="control-btn px-2 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500">轉</button>
+                                <button onclick="toggleLock(3)" id="lock3" class="control-btn lock-btn p-1 bg-gray-800 rounded border border-gray-600 hover:bg-gray-700" title="鎖定 R3">
+                                    <i data-lucide="unlock" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- R4 (Magic e) -->
+                        <div class="flex flex-col items-center gap-2" id="reel4-col">
+                            <div id="reel4-container" class="reel-container w-20 sm:w-28 border-4 border-yellow-400">
+                                <div id="reel4" class="reel">
+                                    <div class="reel-item fixed-reel-item">e</div>
+                                </div>
+                            </div>
+                            <span class="mt-1 px-2 py-1 text-xs font-semibold text-yellow-400">Magic e</span>
+                        </div>
+                    </div>
+                    
+                    <button id="spinAllBtn" onclick="spinAll()" class="slot-lever text-white shadow-xl transition-all ml-2 sm:ml-4">
+                        <i data-lucide="rotate-cw" class="w-8 h-8 inline-block transform rotate-90 mb-4"></i>
+                        <span class="font-black text-xl [writing-mode:vertical-lr]">SPIN</span>
+                    </button>
+                </div>
+
+                <!-- 單字顯示區 -->
+                <div id="word-display-container" class="mt-8 p-4 w-full flex flex-col items-center justify-center relative bg-[#252e3d] border-4 border-gray-600 rounded-xl">
+                    <div id="status-badge" class="absolute top-2 right-2 text-xs font-bold px-2 py-1 rounded bg-green-900 text-green-300">
+                        單字庫模式
+                    </div>
+                    <div class="flex items-center mt-2">
+                        <button id="ttsBtnOuter" onclick="speakWord()" class="p-3 rounded-full bg-yellow-600 text-gray-900 hover:bg-yellow-500 transition shadow-lg mr-6">
+                            <i data-lucide="volume-2" class="w-8 h-8"></i>
+                        </button>
+                        <div id="currentWordDisplay" class="text-5xl sm:text-6xl font-black tracking-widest flex items-center justify-center min-h-[100px] border-2 border-yellow-500 shadow-2xl">
+                            READY
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側設定區 -->
+            <div class="lg:w-1/3 flex flex-col space-y-6 h-full">
+                <!-- 測驗 -->
+                <div class="text-center p-6 bg-gray-900 rounded-lg border-2 border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-300 mb-4 border-b border-gray-600 pb-2">測驗區</h2>
+                    <div id="quiz-area">
+                        <p id="quiz-prompt" class="text-lg font-bold text-gray-200 mb-4">...</p>
+                        <div id="options-container" class="grid grid-cols-2 gap-3"></div>
+                        <p id="feedback" class="mt-4 text-lg font-bold min-h-[30px]"></p>
+                    </div>
+                </div>
+
+                <!-- 設定面板 -->
+                <div class="p-4 bg-gray-700 rounded-xl border border-gray-600 max-h-[600px] overflow-y-auto custom-scrollbar">
+                    <h2 class="text-xl font-bold text-yellow-400 mb-3 sticky top-0 bg-gray-700 pb-2 z-10">規則與母音</h2>
+                    
+                    <div class="grid grid-cols-2 gap-2 mb-4 text-white text-sm">
+                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVC" checked class="mr-2">CVC (基礎)</label>
+                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVCe" class="mr-2 text-red-400">CVCe (Magic E)</label>
+                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVV" class="mr-2 text-pink-400">CVV (組合/雙)</label>
+                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CCVC" class="mr-2 text-purple-400">CCVC (混/Digraphs)</label>
+                        <label class="flex items-center p-2 bg-gray-600 rounded cursor-pointer hover:bg-gray-500"><input type="radio" name="phonicsMode" value="CVCC" class="mr-2 text-green-400">CVCC (字尾混)</label>
+                    </div>
+
+                    <div class="grid grid-cols-5 gap-2 text-sm text-gray-300">
+                        <p class="col-span-5 font-semibold text-white mt-1 border-b border-gray-600">Short Vowels</p>
+                        <label><input type="checkbox" data-vowel="a" data-type="short" checked class="vowel-check mr-1">a</label>
+                        <label><input type="checkbox" data-vowel="e" data-type="short" checked class="vowel-check mr-1">e</label>
+                        <label><input type="checkbox" data-vowel="i" data-type="short" checked class="vowel-check mr-1">i</label>
+                        <label><input type="checkbox" data-vowel="o" data-type="short" checked class="vowel-check mr-1">o</label>
+                        <label><input type="checkbox" data-vowel="u" data-type="short" checked class="vowel-check mr-1">u</label>
+                        
+                        <p class="col-span-5 font-semibold text-pink-400 mt-2 border-b border-gray-600">Vowel Teams</p>
+                        <label><input type="checkbox" data-vowel="ai" data-type="team" checked class="vowel-check mr-1 text-pink-400">ai</label>
+                        <label><input type="checkbox" data-vowel="ee" data-type="team" checked class="vowel-check mr-1 text-pink-400">ee</label>
+                        <label><input type="checkbox" data-vowel="oa" data-type="team" checked class="vowel-check mr-1 text-pink-400">oa</label>
+                        <label><input type="checkbox" data-vowel="ie" data-type="team" checked class="vowel-check mr-1 text-pink-400">ie</label>
+                        <label><input type="checkbox" data-vowel="ue" data-type="team" checked class="vowel-check mr-1 text-pink-400">ue</label>
+                        <label><input type="checkbox" data-vowel="igh" data-type="team" checked class="vowel-check mr-1 text-pink-400">igh</label>
+                        
+                        <label><input type="checkbox" data-vowel="ea" data-type="diph" checked class="vowel-check mr-1 text-pink-400">ea</label>
+                        <label><input type="checkbox" data-vowel="ay" data-type="diph_var" checked class="vowel-check mr-1 text-pink-400">ay</label>
+
+                        <p class="col-span-5 font-semibold text-teal-400 mt-2 border-b border-gray-600">Bossy R</p>
+                        <label><input type="checkbox" data-vowel="ar" data-type="bossy" class="vowel-check mr-1 text-teal-400">ar</label>
+                        <label><input type="checkbox" data-vowel="er" data-type="bossy" class="vowel-check mr-1 text-teal-400">er</label>
+                        <label><input type="checkbox" data-vowel="ir" data-type="bossy" class="vowel-check mr-1 text-teal-400">ir</label>
+                        <label><input type="checkbox" data-vowel="or" data-type="bossy" class="vowel-check mr-1 text-teal-400">or</label>
+                        <label><input type="checkbox" data-vowel="ur" data-type="bossy" class="vowel-check mr-1 text-teal-400">ur</label>
+
+                        <p class="col-span-5 font-semibold text-indigo-400 mt-2 border-b border-gray-600">Diphthongs</p>
+                        <label><input type="checkbox" data-vowel="ou" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">ou</label>
+                        <label><input type="checkbox" data-vowel="ow" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">ow</label>
+                        <label><input type="checkbox" data-vowel="oi" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">oi</label>
+                        <label><input type="checkbox" data-vowel="oy" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">oy</label>
+                        <label><input type="checkbox" data-vowel="au" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">au</label>
+                        <label><input type="checkbox" data-vowel="aw" data-type="diph_var" class="vowel-check mr-1 text-indigo-400">aw</label>
+                        <label><input type="checkbox" data-vowel="oo" data-type="diph_var" checked class="vowel-check mr-1 text-indigo-400">oo</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===========================================
+        // 1. 完整單字庫 (V12.0)
+        // ===========================================
+        const wordList = {
+            // --- B2 Short Vowels ---
+            'dad': '爸爸', 'mad': '生氣的', 'sad': '傷心的', 'pad': '墊子', 'bat': '球棒/蝙蝠', 'hat': '帽子', 'mat': '墊子', 'rat': '老鼠', 'that': '那個',
+            'bed': '床', 'red': '紅色的', 'fed': '餵(feed過去式)', 'get': '得到', 'wet': '濕的', 'let': '讓', 'pet': '寵物',
+            'big': '大的', 'dig': '挖', 'pig': '豬', 'bin': '垃圾桶', 'fin': '魚鰭', 'pin': '大頭針', 'tin': '錫罐', 'lid': '蓋子', 'pip': '種子/點數', 'sip': '啜飲', 'tick': '勾號/滴答聲',
+            'hop': '單腳跳', 'mop': '拖把', 'top': '頂端', 'dot': '點', 'hot': '熱的', 'pot': '鍋子', 'got': '得到(get過去式)',
+            'cub': '幼獸', 'sub': '潛水艇', 'tub': '浴缸', 'bun': '小圓麵包', 'fun': '樂趣', 'sun': '太陽', 'cut': '切', 'cup': '杯子', 'duck': '鴨子',
+            // --- B3 Consonants ---
+            'ten': '十', 'tip': '小費/尖端', 'dip': '沾', 'gap': '缺口', 'cat': '貓', 'cake': '蛋糕',
+            'van': '廂型車', 'vat': '大桶', 'vet': '獸醫', 'fan': '風扇', 'fat': '胖的', 'six': '六', 'zoo': '動物園', 'snake': '蛇',
+            // --- B4 Long Vowels (CVCe) ---
+            'pete': 'Pete (人名)', 'these': '這些', 'steve': 'Steve (人名)',
+            'hike': '健行', 'like': '喜歡', 'pipe': '管子', 'side': '邊/面', 'tide': '潮汐', 'kite': '風箏', 'bite': '咬', 'bike': '腳踏車', 'ride': '騎', 'five': '五',
+            'hope': '希望', 'note': '筆記', 'nose': '鼻子', 'rose': '玫瑰', 'home': '家', 'bone': '骨頭', 'cone': '圓錐體',
+            'cube': '立方體', 'fuse': '保險絲', 'mute': '靜音', 'cute': '可愛的', 'mule': '騾子',
+            // --- B5 Vowel Teams ---
+            'bake': '烘烤', 'game': '遊戲', 'late': '遲到', 'sail': '航行', 'tail': '尾巴', 'wait': '等待', 'pay': '付錢', 'play': '玩', 'say': '說', 'may': '五月', 'way': '路', 'day': '天',
+            'bee': '蜜蜂', 'tree': '樹', 'tea': '茶', 'sea': '海', 'see': '看見', 'feet': '腳(複數)',
+            'pie': '派', 'tie': '領帶', 'lie': '謊言', 'light': '光/輕的', 'night': '夜晚', 
+            'boat': '船', 'goat': '山羊', 'bow': '鞠躬/弓', 'snow': '雪', 'coat': '外套', 'road': '路',
+            'blue': '藍色', 'glue': '膠水', 'true': '真實的',
+            // --- B6 Blends & Digraphs ---
+            'king': '國王', 'ring': '戒指', 'swing': '盪鞦韆', 'bank': '銀行', 'pink': '粉紅色', 'wink': '眨眼', 'sing': '唱歌',
+            'three': '三', 'teeth': '牙齒(複數)', 'this': '這個', 'those': '那些', 'bath': '洗澡', 'math': '數學',
+            'lunch': '午餐', 'church': '教堂', 'shop': '商店', 'short': '短的/矮的', 'fish': '魚', 'ship': '船', 'dish': '盤子', 'cash': '現金', 'wish': '許願',
+            'whale': '鯨魚', 'wheel': '輪子', 'white': '白色', 'phone': '電話', 'photo': '照片',
+            // --- B6 R-Controlled ---
+            'bird': '鳥', 'shirt': '襯衫', 'nurse': '護士', 'girl': '女孩', 'dirt': '泥土',
+            'car': '汽車', 'farm': '農場', 'park': '公園', 'art': '藝術', 'arm': '手臂', 'star': '星星', 'jar': '罐子',
+            'corn': '玉米', 'fork': '叉子', 'pork': '豬肉', 'port': '港口',
+            // --- B6 Diphthongs ---
+            'coin': '硬幣', 'oil': '油', 'point': '指/點', 'soil': '土壤', 'boil': '煮沸',
+            'boy': '男孩', 'joy': '歡樂', 'toy': '玩具',
+            'house': '房子', 'mouse': '老鼠', 'mouth': '嘴巴', 'out': '外面', 'loud': '大聲的',
+            'cow': '母牛', 'owl': '貓頭鷹', 'town': '城鎮', 'now': '現在', 'how': '如何',
+            // --- B6 More Blends ---
+            'swim': '游泳', 'swan': '天鵝', 'sweet': '甜的', 'spoon': '湯匙', 'stop': '停止', 'skate': '溜冰', 'skirt': '裙子',
+            'bread': '麵包', 'crab': '螃蟹', 'cream': '奶油', 'drink': '喝', 'drum': '鼓', 'frog': '青蛙', 'grass': '草', 'pray': '祈禱', 'train': '火車', 'truck': '卡車',
+            'clock': '時鐘', 'clap': '拍手', 'black': '黑色', 'glad': '高興的', 'glass': '玻璃', 'plum': '李子', 'sleep': '睡覺', 'slide': '溜滑梯', 'slow': '慢的'
+        };
+
+        const ic = ['b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'w', 'y', 'z']; 
+        const ec = ['b', 'd', 'g', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't', 'x', 'z'];
+        const icBlends = ['bl', 'cl', 'fl', 'gl', 'pl', 'sl', 'br', 'cr', 'dr', 'fr', 'gr', 'pr', 'tr', 'thr', 'sc', 'sk', 'sm', 'sn', 'sp', 'st', 'sw', 'sh', 'ch', 'th', 'wh', 'ph', 'kn', 'wr', 'gn'];
+        const ecBlends = ['ft', 'lt', 'st', 'nd', 'nk', 'nt', 'ld', 'mp', 'sk', 'lp', 'sh', 'ch', 'th', 'ck', 'ng', 'mb'];
+        const cvceVowels = ['a', 'i', 'o', 'u'];
+
+        const reelElements = { 1: document.getElementById('reel1'), 2: document.getElementById('reel2'), 3: document.getElementById('reel3'), 4: document.getElementById('reel4') };
+        let currentReelValues = ['c', 'a', 't', ''];
+        let isSpinning = false;
+        
+        // --- 鎖定狀態管理 ---
+        let lockedReels = { 1: false, 2: false, 3: false };
+        
+        // --- 歷史紀錄 (用於循環播放) ---
+        let shownWordsHistory = new Set();
+
+        // ===========================================
+        // 2. 核心邏輯
+        // ===========================================
+
+        function getPhonicsMode() { return document.querySelector('input[name="phonicsMode"]:checked').value; }
+
+        function getVowelPool() {
+            const mode = getPhonicsMode();
+            let pool = [];
+            document.querySelectorAll('.vowel-check').forEach(cb => {
+                const type = cb.dataset.type;
+                let disabled = false;
+                if (mode === 'CVCe') disabled = !(type === 'short' && cvceVowels.includes(cb.dataset.vowel));
+                else if (mode === 'CVV') disabled = !(type === 'team' || type === 'diph' || type === 'bossy' || type === 'diph_var');
+                else disabled = (type !== 'short');
+                
+                cb.disabled = disabled;
+                cb.parentNode.classList.toggle('opacity-40', disabled);
+                if (cb.checked && !disabled) pool.push(cb.dataset.vowel);
+            });
+            if (pool.length === 0) pool = mode === 'CVV' ? ['ay'] : ['a'];
+            return pool;
+        }
+
+        function getReelPool(index, mode) {
+            if (index === 1) {
+                if (mode === 'CCVC' || mode === 'CVV' || mode === 'CVCe') return icBlends.concat(ic);
+                return ic;
+            } 
+            else if (index === 2) return getVowelPool();
+            else if (index === 3) {
+                let pool = [...ec];
+                if (mode === 'CVCC') return ecBlends;
+                if (mode === 'CVV') return ['', ...pool, 'sh', 'ch', 'th', 'ng', 'nk']; 
+                if (mode === 'CVCe') return pool.filter(c => !['r', 'x', 'w', 'y'].includes(c)); 
+                return pool.concat(['sh', 'ch', 'th', 'ck', 'ng', 'nk']);
+            }
+            return [];
+        }
+
+        function toggleLock(index) {
+            lockedReels[index] = !lockedReels[index];
+            const btn = document.getElementById(`lock${index}`);
+            const container = document.getElementById(`reel${index}-container`);
+
+            if (lockedReels[index]) {
+                btn.classList.add('active');
+                container.classList.add('locked');
+                btn.innerHTML = '';
+                const lockIcon = document.createElement('i');
+                lockIcon.setAttribute('data-lucide', 'lock');
+                lockIcon.className = 'w-4 h-4';
+                btn.appendChild(lockIcon);
+            } else {
+                btn.classList.remove('active');
+                container.classList.remove('locked');
+                btn.innerHTML = '';
+                const unlockIcon = document.createElement('i');
+                unlockIcon.setAttribute('data-lucide', 'unlock');
+                unlockIcon.className = 'w-4 h-4';
+                btn.appendChild(unlockIcon);
+            }
+            lucide.createIcons();
+            
+            // 每次變更鎖定狀態，重置循環紀錄，確保重新計算符合的單字池
+            // shownWordsHistory.clear(); (選擇性：如果想保留部分歷史可以不清除，但為了直覺通常重置)
+        }
+
+        function resetLocks() {
+            [1, 2, 3].forEach(i => {
+                lockedReels[i] = false;
+                const btn = document.getElementById(`lock${i}`);
+                const container = document.getElementById(`reel${i}-container`);
+                btn.classList.remove('active');
+                container.classList.remove('locked');
+                btn.innerHTML = '';
+                const unlockIcon = document.createElement('i');
+                unlockIcon.setAttribute('data-lucide', 'unlock');
+                unlockIcon.className = 'w-4 h-4';
+                btn.appendChild(unlockIcon);
+            });
+            lucide.createIcons();
+            shownWordsHistory.clear();
+        }
+
+        function decomposeWord(word, mode, r1Pool, r2Pool, r3Pool) {
+            let target = word.toLowerCase();
+            if (mode === 'CVCe') {
+                if (!target.endsWith('e')) return null;
+                target = target.slice(0, -1); 
+            }
+
+            const sortedR1 = [...r1Pool].sort((a, b) => b.length - a.length);
+            
+            for (const r1 of sortedR1) {
+                if (target.startsWith(r1)) {
+                    const remainder1 = target.slice(r1.length);
+                    const sortedR2 = [...r2Pool].sort((a, b) => b.length - a.length);
+
+                    for (const r2 of sortedR2) {
+                        if (remainder1.startsWith(r2)) {
+                            const r3 = remainder1.slice(r2.length);
+                            if (r3Pool.includes(r3)) {
+                                return { r1, r2, r3 };
+                            }
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        async function spinAll() {
+            if (isSpinning) return;
+            isSpinning = true;
+            toggleControls(true);
+            
+            const mode = getPhonicsMode();
+            const r1Pool = getReelPool(1, mode);
+            const r2Pool = getReelPool(2, mode);
+            const r3Pool = getReelPool(3, mode);
+
+            // 1. 搜尋符合鎖定條件的單字
+            const validWords = [];
+            for (const word of Object.keys(wordList)) {
+                const components = decomposeWord(word, mode, r1Pool, r2Pool, r3Pool);
+                if (components) {
+                    // Check locks
+                    let match = true;
+                    if (lockedReels[1] && components.r1 !== currentReelValues[0]) match = false;
+                    if (lockedReels[2] && components.r2 !== currentReelValues[1]) match = false;
+                    if (lockedReels[3] && components.r3 !== currentReelValues[2]) match = false;
+                    
+                    if (match) validWords.push({ word, ...components });
+                }
+            }
+
+            let tR1, tR2, tR3;
+            const statusBadge = document.getElementById('status-badge');
+
+            if (validWords.length > 0) {
+                // --- 智慧循環邏輯 ---
+                // 過濾掉已經出現過的單字
+                let availableWords = validWords.filter(item => !shownWordsHistory.has(item.word));
+
+                // 如果所有字都出現過了，重置循環
+                if (availableWords.length === 0) {
+                    // 清除這些特定單字的歷史，重新開始
+                    validWords.forEach(item => shownWordsHistory.delete(item.word));
+                    availableWords = validWords; // 重新填滿
+                    
+                    // 視覺回饋：閃爍提示
+                    statusBadge.textContent = "循環完成，重新開始";
+                    statusBadge.classList.add('cycle-reset-anim');
+                    setTimeout(() => statusBadge.classList.remove('cycle-reset-anim'), 500);
+                } else {
+                    statusBadge.textContent = `單字庫循環 (${validWords.length - availableWords.length + 1}/${validWords.length})`;
+                }
+
+                statusBadge.className = "absolute top-2 right-2 text-xs font-bold px-2 py-1 rounded bg-green-900 text-green-300 cycle-reset-anim-target";
+                if(availableWords.length === validWords.length && validWords.length > 0 && shownWordsHistory.size > 0) {
+                     // 剛重置，加動畫
+                     document.querySelector('.cycle-reset-anim-target').classList.add('cycle-reset-anim');
+                     setTimeout(() => document.querySelector('.cycle-reset-anim-target').classList.remove('cycle-reset-anim'), 500);
+                }
+
+                const choice = availableWords[Math.floor(Math.random() * availableWords.length)];
+                shownWordsHistory.add(choice.word); // 加入歷史紀錄
+                
+                tR1 = choice.r1;
+                tR2 = choice.r2;
+                tR3 = choice.r3;
+            } else {
+                // 如果沒有找到符合鎖定條件的字，保持鎖定值，隨機轉動未鎖定值
+                tR1 = lockedReels[1] ? currentReelValues[0] : r1Pool[Math.floor(Math.random() * r1Pool.length)];
+                tR2 = lockedReels[2] ? currentReelValues[1] : r2Pool[Math.floor(Math.random() * r2Pool.length)];
+                tR3 = lockedReels[3] ? currentReelValues[2] : r3Pool[Math.floor(Math.random() * r3Pool.length)];
+                statusBadge.textContent = "隨機組合 (無符合單字)";
+                statusBadge.className = "absolute top-2 right-2 text-xs font-bold px-2 py-1 rounded bg-yellow-900 text-yellow-300";
+            }
+
+            const p = [];
+            
+            // Only spin unlocked reels
+            if (!lockedReels[1]) p.push(performSpinAnimation(1, tR1));
+            if (!lockedReels[2]) p.push(performSpinAnimation(2, tR2));
+            if (!lockedReels[3]) p.push(performSpinAnimation(3, tR3));
+            
+            if (mode === 'CVCe') {
+                p.push(performSpinAnimation(4, 'e'));
+            } else {
+                currentReelValues[3] = '';
+                initializeReel(4, ''); 
+            }
+            
+            await Promise.all(p);
+            
+            isSpinning = false;
+            toggleControls(false);
+            updateDisplay();
+        }
+
+        function createItem(text) {
+            const div = document.createElement('div');
+            if (text === '') {
+                div.className = 'reel-item empty-reel-item';
+                div.textContent = '-'; 
+            } else {
+                let cls = 'reel-item';
+                if (text.length > 2) cls += ' long-blend-reel-item';
+                else if (text.length > 1) cls += ' blend-reel-item';
+                div.className = cls;
+                div.textContent = text;
+            }
+            return div;
+        }
+
+        function initializeReel(index, val) {
+            const reel = reelElements[index];
+            reel.innerHTML = '';
+            if (index === 4) {
+                if (val === 'e') reel.innerHTML = '<div class="reel-item fixed-reel-item">e</div>';
+                else reel.innerHTML = '';
+                return;
+            }
+            reel.style.transform = 'translateY(0)';
+            reel.appendChild(createItem(val));
+            currentReelValues[index-1] = val;
+        }
+
+        function performSpinAnimation(index, finalVal) {
+            if (index === 4) { 
+                initializeReel(4, finalVal);
+                currentReelValues[3] = finalVal;
+                return Promise.resolve(); 
+            }
+            const reel = reelElements[index];
+            const pool = getReelPool(index, getPhonicsMode());
+            
+            if (!pool.includes(finalVal) && finalVal !== '') {
+                 if (finalVal === '' && pool.includes('')) { }
+                 else { finalVal = pool[Math.floor(Math.random() * pool.length)]; }
+            }
+
+            const rotations = 8;
+            let tempPool = [];
+            for(let i=0; i<rotations; i++) tempPool.push(pool[Math.floor(Math.random()*pool.length)]);
+            tempPool.push(finalVal);
+            tempPool.push(pool[0]); 
+
+            reel.innerHTML = '';
+            tempPool.forEach(t => reel.appendChild(createItem(t)));
+
+            const finalY = -(tempPool.length - 2) * 200;
+            
+            return new Promise(resolve => {
+                reel.style.transition = 'none';
+                reel.style.transform = 'translateY(0)';
+                requestAnimationFrame(() => {
+                    reel.style.transition = 'transform 2s cubic-bezier(0.1, 0.9, 0.4, 1)';
+                    reel.style.transform = `translateY(${finalY}px)`;
+                });
+                setTimeout(() => {
+                    currentReelValues[index-1] = finalVal;
+                    reel.innerHTML = '';
+                    reel.appendChild(createItem(finalVal));
+                    reel.style.transition = 'none';
+                    reel.style.transform = 'translateY(0)';
+                    resolve();
+                }, 2000);
+            });
+        }
+
+        function spinReel(idx) {
+            if (isSpinning) return;
+            const mode = getPhonicsMode();
+            if (idx === 4 && mode !== 'CVCe') return;
+
+            const pool = getReelPool(idx, mode);
+            let curr = currentReelValues[idx-1];
+            let nextIdx = (pool.indexOf(curr) + 1) % pool.length;
+            if (nextIdx === -1 || isNaN(nextIdx)) nextIdx = 0;
+            
+            const nextVal = pool[nextIdx];
+            currentReelValues[idx-1] = nextVal;
+            
+            const reel = reelElements[idx];
+            reel.innerHTML = '';
+            reel.appendChild(createItem(nextVal));
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const word = currentReelValues.join('');
+            currentWordDisplay.textContent = word;
+            generateQuiz(word);
+        }
+
+        function generateQuiz(word) {
+            const w = word.toLowerCase();
+            const container = document.getElementById('options-container');
+            const prompt = document.getElementById('quiz-prompt');
+            const feedback = document.getElementById('feedback');
+            
+            container.innerHTML = '';
+            feedback.textContent = '';
+            
+            if (!wordList[w]) {
+                prompt.textContent = `拼字組合：${word}`;
+                container.innerHTML = `<div class="col-span-2 text-gray-500 text-center py-2">此組合未在資料庫中</div>`;
+                return;
+            }
+
+            prompt.textContent = `"${word}" 的意思是？`;
+            const correct = wordList[w];
+            let opts = [correct];
+            const all = Object.values(wordList);
+            while(opts.length < 4) {
+                const rnd = all[Math.floor(Math.random()*all.length)];
+                if(!opts.includes(rnd)) opts.push(rnd);
+            }
+            opts.sort(() => Math.random() - 0.5);
+
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'p-3 bg-gray-600 rounded text-white hover:bg-gray-500 font-bold text-lg';
+                btn.textContent = opt;
+                btn.onclick = () => {
+                    if(opt === correct) {
+                        feedback.innerHTML = '<span class="text-green-400">✅ 答對了！</span>';
+                        speakWord();
+                    } else {
+                        feedback.innerHTML = `<span class="text-red-400">❌ 答案是：${correct}</span>`;
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function speakWord() {
+            const msg = new SpeechSynthesisUtterance(currentReelValues.join(''));
+            msg.lang = 'en-US';
+            window.speechSynthesis.speak(msg);
+        }
+
+        function toggleControls(disable) {
+            // Disable all inputs except lock buttons when spinning
+            document.querySelectorAll('input').forEach(el => el.disabled = disable);
+            document.querySelectorAll('button:not(.lock-btn)').forEach(el => el.disabled = disable);
+            
+            if(!disable) document.querySelectorAll('.vowel-check').forEach(cb => {
+                 getVowelPool();
+            });
+        }
+
+        window.onload = () => {
+            document.querySelectorAll('input').forEach(i => i.addEventListener('change', () => {
+                setupReels();
+                getVowelPool(); 
+            }));
+            setupReels();
+        };
+
+        function setupReels() {
+            const mode = getPhonicsMode();
+            document.getElementById('reel4-col').style.visibility = mode === 'CVCe' ? 'visible' : 'hidden';
+            document.getElementById('reel4-container').classList.toggle('border-yellow-400', mode === 'CVCe');
+            
+            // Reset locks when mode changes to prevent invalid states
+            resetLocks();
+
+            currentReelValues[3] = mode === 'CVCe' ? 'e' : '';
+            initializeReel(4, currentReelValues[3]);
+
+            [1,2,3].forEach(i => {
+                const pool = getReelPool(i, mode);
+                if (!pool.includes(currentReelValues[i-1])) {
+                     currentReelValues[i-1] = pool[0];
+                }
+                initializeReel(i, currentReelValues[i-1]);
+            });
+            updateDisplay();
+        }
+    </script>
+</body>
+</html>
